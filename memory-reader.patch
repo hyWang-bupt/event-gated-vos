@@ -1,0 +1,35 @@
+diff --git a/sam3/model/sam3_tracker_base.py b/sam3/model/sam3_tracker_base.py
+index cf1a776..1db7ea3 100644
+--- a/sam3/model/sam3_tracker_base.py
++++ b/sam3/model/sam3_tracker_base.py
+@@ -614,13 +614,28 @@ class Sam3TrackerBase(torch.nn.Module):
+                 valid_indices = self.frame_filter(
+                     output_dict, track_in_reverse, frame_idx, num_frames, r
+                 )
++                spatial_indices = valid_indices
++                resident_all_selector = getattr(self, "_smv_resident_all_selector", None)
++                spatial_selector = resident_all_selector or getattr(self, "_smv_spatial_selector", None)
++                if spatial_selector is not None:
++                    spatial_indices = spatial_selector(
++                        output_dict, frame_idx, track_in_reverse, valid_indices
++                    )
++                if resident_all_selector is not None:
++                    # Older records reuse the oldest automatic temporal embedding.
++                    # The regular loop assigns the newest records their original embeddings.
++                    extra_indices = spatial_indices[:-(self.num_maskmem - 1)]
++                    t_pos_and_prevs.extend(
++                        (1, output_dict["non_cond_frame_outputs"][index], False)
++                        for index in extra_indices
++                    )
+ 
+             for t_pos in range(1, self.num_maskmem):
+                 t_rel = self.num_maskmem - t_pos  # how many frames before current frame
+                 if self.use_memory_selection:
+-                    if t_rel > len(valid_indices):
++                    if t_rel > len(spatial_indices):
+                         continue
+-                    prev_frame_idx = valid_indices[-t_rel]
++                    prev_frame_idx = spatial_indices[-t_rel]
+                 else:
+                     if t_rel == 1:
+                         # for t_rel == 1, we take the last frame (regardless of r)

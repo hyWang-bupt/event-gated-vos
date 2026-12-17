@@ -1,0 +1,10 @@
+{
+  "backend": "sam3_dms",
+  "checkpoint": "checkpoints/sam3.pt",
+  "model_config": "88475d9fc2b6267f8542710375dec92b40590353",
+  "device": "cuda",
+  "precision": "bfloat16",
+  "capacity": 6,
+  "warmup_frames": 12,
+  "margin": 0.02
+}
